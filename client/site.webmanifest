@@ -1,0 +1,14 @@
+{
+  "name": "VeloPrene by ASN Technologies",
+  "short_name": "VeloPrene",
+  "description": "VeloPrene F1G, a cycle time reduction additive for injection moulding in PC, PBT, nylon (PA) and POM, from ASN Technologies, Singapore.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#2E3192",
+  "icons": [
+    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "/favicon-32.png", "sizes": "32x32", "type": "image/png" }
+  ]
+}

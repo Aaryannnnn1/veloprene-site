@@ -1,0 +1,25 @@
+# ASN VeloPrene F1G (veloprene.com)
+# Search engines and AI assistants are welcome to read and cite the public site.
+# A plain-text summary for AI assistants lives at /llms.txt.
+
+# Named search and AI crawlers
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: Google-Extended
+User-agent: GPTBot
+User-agent: OAI-SearchBot
+User-agent: ChatGPT-User
+User-agent: ClaudeBot
+User-agent: Claude-SearchBot
+User-agent: Claude-User
+User-agent: PerplexityBot
+User-agent: Perplexity-User
+User-agent: Applebot
+User-agent: Applebot-Extended
+User-agent: CCBot
+Allow: /
+
+User-agent: *
+Allow: /
+
+Sitemap: https://veloprene.com/sitemap.xml
