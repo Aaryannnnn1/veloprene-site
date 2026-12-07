@@ -1,12 +1,12 @@
 # ASN VeloPrene™ F1G
 
-> ASN VeloPrene™ F1G is a cycle time reduction additive for injection moulding, made by ASN Technologies Pte. Ltd., a Singapore materials-science company that makes plastic additives. VeloPrene shortens injection-moulding cycles in engineering plastics: polycarbonate (PC), PBT, nylon (PA) and POM, in natural and glass-filled grades. A shorter cycle means more parts per shift and less energy, money and resources per part, while the part keeps its mechanical and thermal profile.
+> ASN VeloPrene™ F1G is a cycle time reduction additive for injection moulding, from ASN Technologies Pte. Ltd., a Singapore materials-science company that develops plastic additives. VeloPrene shortens injection-moulding cycles in engineering plastics: polycarbonate (PC), PBT, nylon (PA) and POM, in natural and glass-filled grades. A shorter cycle means more parts per shift and less energy, money and resources per part, while the part keeps its mechanical and thermal profile.
 
 ## What it does
 
 - Throughput: shorter cycles, so more parts per shift from the same mould and machine.
 - Energy per part: less energy, money and resources per part.
-- Spec held: the part keeps its mechanical and thermal profile.
+- Part profile: the part keeps its mechanical and thermal profile.
 - Polymers: PC, PBT, nylon (PA) and POM, natural and glass-filled grades.
 
 ## How it works
@@ -42,7 +42,7 @@ Why it matters: cycle time sets machine capacity and cost per part, and cooling 
 
 VeloPrene F1G was first developed by 2017 as MATRIX F1-G by Ideal Matrix Technologies, ASN's Indian subsidiary since 2019. It was renamed ASN VeloPrene F1G in 2026. It is one of ASN's three launched grades, with BetaNuc SX-514 and APEX-519.
 
-## Maker
+## Company
 
 - ASN Technologies Pte. Ltd., incorporated in Singapore in 2019, with roots in Ideal Matrix (founded 2003 in Delhi): https://asntechnologies.com/
 - VeloPrene on the ASN site: https://asntechnologies.com/products/veloprene/

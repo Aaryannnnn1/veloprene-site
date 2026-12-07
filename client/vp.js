@@ -71,13 +71,24 @@
     window.addEventListener('beforeprint', showAll);
   }
 
-  /* Floating WhatsApp button steps aside near the footer */
+  /* Floating WhatsApp button steps aside where the page already offers a contact:
+     the hero (while it fills more than half the screen), the calculator, the trial
+     section and the footer. */
   var waFloat = $('#wa-float') || $('.wa-float');
-  var footer = $('footer') || $('.site-footer');
-  if (waFloat && footer && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (entries) {
-      waFloat.classList.toggle('is-away', entries[0].isIntersecting);
-    }, { threshold: 0 }).observe(footer);
+  if (waFloat && 'IntersectionObserver' in window) {
+    var awayState = {};
+    var steps = [];
+    for (var i = 0; i <= 20; i++) steps.push(i / 20);
+    var waIO = new IntersectionObserver(function (entries) {
+      entries.forEach(function (en) {
+        var id = en.target.id || 'footer';
+        awayState[id] = id === 'top'
+          ? en.isIntersecting && en.intersectionRect.height > (window.innerHeight || html.clientHeight) * 0.5
+          : en.isIntersecting;
+      });
+      waFloat.classList.toggle('is-away', Object.keys(awayState).some(function (k) { return awayState[k]; }));
+    }, { threshold: steps });
+    ['#top', '#value', '#trial', '.site-footer'].forEach(function (sel) { var el = $(sel); if (el) waIO.observe(el); });
   }
 
   /* 4. Calculator */
@@ -122,7 +133,7 @@
     if (!(c > 0) || !isFinite(c)) fail('calc-cycle', 'Enter your current cycle time in seconds (more than 0).');
     if (!(k >= 1) || Math.floor(k) !== k) fail('calc-cavities', 'Cavities must be a whole number, 1 or more.');
     if (!(h > 0) || !isFinite(h)) fail('calc-hours', 'Enter machine hours per year (more than 0).');
-    else if (h > 8784) fail('calc-hours', 'A year has at most 8,784 machine hours. Enter a smaller number.');
+    else if (h > 8760) fail('calc-hours', 'A year has at most 8,760 machine hours. Enter a smaller number.');
     if (!(s > 0) || !isFinite(s)) fail('calc-saved', 'Enter the seconds you would take off the cycle (more than 0).');
     else if (c > 0 && s >= c) fail('calc-saved', 'Seconds taken off must be less than the current cycle.');
     if (!(r > 0) || !isFinite(r)) fail('calc-rate', 'Enter your cost per machine hour (more than 0).');
@@ -209,13 +220,14 @@
         var ms = field('message');
         if (ms) {
           var line = 'Calculator what-if: ' + last.cycle + ' s cycle, ' + last.cavities + (last.cavities === 1 ? ' cavity, ' : ' cavities, ') +
-            nf0.format(last.hours) + ' machine hours a year, ' + last.saved + ' s saved.';
+            nf0.format(last.hours) + ' machine hours a year, ' + last.saved + ' s off the cycle (my what-if, not a result).';
           var keep = String(ms.value).split(/\r?\n/).filter(function (l) { return l.indexOf('Calculator what-if:') !== 0; }).join('\n').replace(/\s+$/, '');
           ms.value = keep ? keep + '\n' + line : line;
         }
       }
-      var sec = $('#trial') || trial;
+      var sec = trial || $('#trial');
       scrollToEl(sec, firstEmpty());
+      if (last) setNote('We added your calculator numbers to this request.', 'is-ok');
     });
   }
 

@@ -3,14 +3,13 @@
  * A precision cycle dial on deep navy. Both rings run the same four phases
  * (fill, pack, cool, eject) in the same order: the outer white ring is today's
  * cycle, the inner cyan ring is the same cycle with VeloPrene, which closes its
- * loop sooner. Every completed loop drops one moulded part into its tray, so the
- * cyan tray fills faster. The timing is illustrative only (the canvas says so)
- * and no number or percentage is ever drawn.
+ * loop sooner. A plain legend names the two rings. Nothing is counted: the timing
+ * is illustrative only (the canvas says so) and no number or percentage is drawn.
  *
  * Plain canvas 2D, no media:
  *   - sized from the canvas's own CSS box (ResizeObserver), devicePixelRatio capped at 2;
- *   - everything that does not move (grid, bezel, tracks, labels, trays) is drawn once
- *     into an offscreen layer, so a frame is one drawImage, a few arcs and some sprites;
+ *   - everything that does not move (grid, bezel, tracks, labels, legend) is drawn once
+ *     into an offscreen layer, so a frame is one drawImage, a few arcs and two glow sprites;
  *   - the scene is a pure function of time, so pausing and resuming never jumps;
  *   - 30 fps on phones and weak devices; pauses off-screen and in hidden tabs;
  *   - prefers-reduced-motion draws one still frame.
@@ -28,29 +27,28 @@
 
     var TAU = Math.PI * 2, TOP = -Math.PI / 2;
     var clamp = function (v, a, b) { return v < a ? a : v > b ? b : v; };
-    var ease = function (t) { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
     var rgba = function (rgb, a) { return 'rgba(' + rgb + ',' + a + ')'; };
     var WHITE = '255,255,255', CYAN = '73,198,229', RED = '#E31B23';
     var FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
 
     // Illustrative timing (seconds of animation, not to scale, not a claim). Both loops
     // restart together every LOOP seconds, so the story repeats without a seam.
-    var P_TODAY = 4, P_VP = 3.2, LOOP = 32, SLOTS = 10, DROP = 0.55, GLOW_T = 0.6;
-    var STILL = 21;                                   // the reduced-motion frame: both trays part-filled
+    var P_TODAY = 4, P_VP = 3.2, LOOP = 32, GLOW_T = 0.6;
+    var STILL = 2.6;                                  // the reduced-motion frame: same start, cyan head further round
     // phase split of one cycle (fractions of the loop): the same for both rings
     var PH = [['FILL', 0, 0.12], ['PACK', 0.12, 0.28], ['COOL', 0.28, 0.82], ['EJECT', 0.82, 1]];
 
     // ── geometry (CSS px) ──
     var W = 0, H = 0, dpr = 1, wide = false;
     var cx = 0, cy = 0, R = 0, rA = 0, rB = 0, lw = 4, fs = 12, gap = 0.03;
-    var tx0 = 0, tx1 = 0, pitch = 0, pw = 0, ph = 0, rowA = 0, rowB = 0, capY = 0, capX = 0;
-    var layer = d.createElement('canvas'), sprA = null, sprB = null, glowA = null, glowB = null;
+    var tx0 = 0, tx1 = 0, rowA = 0, rowB = 0, capY = 0, capX = 0, built = false;
+    var layer = d.createElement('canvas'), glowA = null, glowB = null;
 
     function geometry() {
         fs = clamp(Math.min(W, H) * 0.03, 10, 13);
         gap = 0.035;
-        var rowH;
-        // landscape: dial left, trays right
+        var rowH = fs * 2.2;                       // one legend line
+        // landscape: dial left, legend right
         wide = W / H > 1.3;
         if (wide) {
             R = Math.min(H * 0.31, W * 0.17);
@@ -61,27 +59,21 @@
             if (tx1 - tx0 < 190) wide = false;     // not enough room beside the dial: stack instead
         }
         if (wide) {
-            pitch = (tx1 - tx0) / SLOTS;
-            pw = clamp(pitch * 0.74, 10, 28); ph = pw * 0.62;
-            rowH = fs * 2.2 + ph * 1.5;
-            rowA = cy - rowH * 0.55 + fs * 0.6;
-            rowB = cy + rowH * 0.55 + fs * 0.6;
-            capX = tx1; capY = rowB + ph * 0.5 + fs * 2.4;
+            rowA = cy - rowH * 0.35;
+            rowB = rowA + rowH;
+            capX = tx1; capY = rowB + fs * 2.4;
         } else {
             var tw = Math.min(W * 0.84, 520);
             tx0 = (W - tw) / 2; tx1 = tx0 + tw;
-            pitch = tw / SLOTS;
-            pw = clamp(pitch * 0.66, 9, 26); ph = pw * 0.62;
-            rowH = fs * 2.2 + ph * 1.5;
-            var fixed = fs * 2.2 + rowH * 2 + fs * 3.2;          // label room above/below the dial, two rows, caption
+            var fixed = fs * 2.2 + rowH * 2 + fs * 3.2;          // label room above/below the dial, legend, caption
             R = Math.max(28, Math.min(W * 0.3, (H * 0.94 - fixed) / 2.64));
             var total = R * 2.64 + fixed;
             var y0 = Math.max(4, (H - total) / 2);
             cy = y0 + fs * 1.1 + R * 1.32;
             cx = W / 2;
-            rowA = cy + R * 1.32 + fs * 1.1 + fs * 1.6 + ph * 0.5;
+            rowA = cy + R * 1.32 + fs * 1.1 + fs * 1.6;
             rowB = rowA + rowH;
-            capX = tx1; capY = rowB + ph * 0.5 + fs * 2;
+            capX = tx1; capY = rowB + fs * 2;
         }
         rA = R; rB = R * 0.78;
         lw = clamp(R * 0.055, 3, 9);
@@ -95,26 +87,6 @@
         g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
         return c;
     }
-    function rrect(g, x, y, ww, hh, r) {
-        g.beginPath();
-        g.moveTo(x + r, y); g.arcTo(x + ww, y, x + ww, y + hh, r); g.arcTo(x + ww, y + hh, x, y + hh, r);
-        g.arcTo(x, y + hh, x, y, r); g.arcTo(x, y, x + ww, y, r); g.closePath();
-    }
-    // a generic moulded part: plate, bore and a rib (decorative, no real geometry)
-    function partSprite(rgb) {
-        var m = 3, c = d.createElement('canvas');
-        c.width = Math.ceil((pw + m * 2) * dpr); c.height = Math.ceil((ph + m * 2) * dpr);
-        var g = c.getContext('2d');
-        g.scale(dpr, dpr);
-        g.lineWidth = 1.2; g.strokeStyle = rgba(rgb, 0.95); g.fillStyle = rgba(rgb, 0.16);
-        rrect(g, m, m, pw, ph, ph * 0.24); g.fill(); g.stroke();
-        g.beginPath(); g.arc(m + pw * 0.3, m + ph * 0.5, ph * 0.19, 0, TAU); g.stroke();
-        g.lineWidth = 1;
-        g.beginPath(); g.moveTo(m + pw * 0.56, m + ph * 0.36); g.lineTo(m + pw * 0.82, m + ph * 0.36);
-        g.moveTo(m + pw * 0.56, m + ph * 0.64); g.lineTo(m + pw * 0.82, m + ph * 0.64); g.stroke();
-        return c;
-    }
-
     function setFont(g, weight, size, track) {
         g.font = weight + ' ' + size + 'px ' + FONT;
         if ('letterSpacing' in g) g.letterSpacing = track ? (size * track).toFixed(2) + 'px' : '0px';
@@ -203,26 +175,24 @@
             g.fillText(PH[i][0], cx + mc * lr, cy + ms * (lr + fs * 0.3));
         }
 
-        // trays: label, slot ticks and a base line
-        trayStatic(g, rowA, 'Today', WHITE, 0.78);
-        trayStatic(g, rowB, 'With VeloPrene', CYAN, 1);
-        setFont(g, 500, Math.max(9.5, fs * 0.82), 0.12);
+        // legend: which ring is which (no counts, no slots)
+        legend(g, rowA, 'Today', WHITE, 0.85);
+        legend(g, rowB, 'With VeloPrene', CYAN, 1);
+        setFont(g, 500, Math.max(11, fs * 0.9), 0.12);
         g.fillStyle = rgba(WHITE, 0.55); g.textAlign = 'right'; g.textBaseline = 'alphabetic';
         g.fillText('ILLUSTRATION, NOT TO SCALE', capX, capY);
     }
-    function trayStatic(g, y, label, rgb, a) {
-        var base = y + ph * 0.5 + 4;
+    function legend(g, y, label, rgb, a) {
+        var sw = fs * 1.5, my = y - fs * 0.36;
+        g.strokeStyle = rgba(rgb, a); g.lineWidth = Math.min(lw, 4); g.lineCap = 'butt';
+        g.beginPath(); g.moveTo(tx0, my); g.lineTo(tx0 + sw, my); g.stroke();
         setFont(g, 600, fs * 1.05, 0.02);
         g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = rgba(rgb, a);
-        g.fillText(label, tx0, y - ph * 0.5 - fs * 0.7);
-        g.strokeStyle = rgba(rgb, 0.22); g.lineWidth = 1;
-        g.beginPath(); g.moveTo(tx0, base + 0.5); g.lineTo(tx1, base + 0.5);
-        for (var k = 0; k <= SLOTS; k++) { var x = Math.round(tx0 + k * pitch) + 0.5; g.moveTo(x, base); g.lineTo(x, base + 4); }
-        g.stroke();
+        g.fillText(label, tx0 + sw + fs * 0.7, y);
     }
 
     // ── one frame (t in seconds) ──
-    function ring(r, rgb, P, tau, first, fade, rowY, spr, glowSpr) {
+    function ring(r, rgb, P, tau, first, glowSpr) {
         var n = Math.floor(tau / P), p = (tau - n * P) / P;
         var since = n > 0 ? tau - n * P : (first ? 1e9 : tau);
         ctx.lineWidth = lw; ctx.lineCap = 'butt';
@@ -241,26 +211,17 @@
             ctx.strokeStyle = rgba(rgb, 0.7 * (1 - u)); ctx.lineWidth = 1.2;
             ctx.beginPath(); ctx.arc(cx, cy - r, lw * (0.8 + 2.6 * u), 0, TAU); ctx.stroke();
         }
-        // the tray: one part per completed loop, dropped in
-        var count = Math.min(n, SLOTS), sw = spr.width / dpr, sh = spr.height / dpr;
-        for (var j = 0; j < count; j++) {
-            var v = ease((tau - (j + 1) * P) / DROP);
-            if (v <= 0) continue;
-            ctx.globalAlpha = v * fade;
-            ctx.drawImage(spr, tx0 + (j + 0.5) * pitch - sw / 2, rowY - sh / 2 - (1 - v) * ph * 0.9, sw, sh);
-        }
         ctx.globalAlpha = 1;
     }
     function draw(t) {
         if (!W) return;
         var tau = t % LOOP, first = t < LOOP;
-        var fade = 1 - ease((tau - (LOOP - 1.8)) / 1.2);   // trays clear just before both loops restart together
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         ctx.drawImage(layer, 0, 0);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        ring(rA, WHITE, P_TODAY, tau, first, fade, rowA, sprA, glowA);
-        ring(rB, CYAN, P_VP, tau, first, fade, rowB, sprB, glowB);
+        ring(rA, WHITE, P_TODAY, tau, first, glowA);
+        ring(rB, CYAN, P_VP, tau, first, glowB);
     }
 
     // ── sizing ──
@@ -268,17 +229,17 @@
         var cw = canvas.clientWidth, ch = canvas.clientHeight;
         if (cw < 2 || ch < 2) return false;
         var nd = Math.min(w.devicePixelRatio || 1, 2);
-        if (cw === W && ch === H && nd === dpr && sprA) return true;
+        if (cw === W && ch === H && nd === dpr && built) return true;
         W = cw; H = ch; dpr = nd;
         canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
         geometry();
-        sprA = partSprite(WHITE); sprB = partSprite(CYAN);
         buildLayer();
+        built = true;
         return true;
     }
 
     // ── run loop ──
-    var running = false, visible = true, raf = 0, last = 0, t = 0.6, minDt = 0; // start a beat in: the heads already part
+    var running = false, visible = true, raf = 0, last = 0, t = 2.6, minDt = 0; // start a beat in: the cyan head is visibly further round
     function pickRate() {
         var weak = (navigator.hardwareConcurrency || 8) <= 4;
         minDt = (w.innerWidth < 760 || weak) ? 33 : 0;   // 30 fps on phones and weak devices
