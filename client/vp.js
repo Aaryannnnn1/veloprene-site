@@ -1,4 +1,4 @@
-/* VeloPrene F1G (veloprene.com) interactions v1. Plain ES2017; every block is guarded. */
+/* VeloPrene F1G (veloprene.com) interactions v2. Plain ES2017; every block is guarded. */
 (function () {
   'use strict';
 
@@ -19,10 +19,13 @@
   /* 1. Mobile nav */
   var toggle = $('#nav-toggle');
   var nav = $('#site-nav');
+  var behindNav = [$('#main'), $('.site-footer'), $('.wa-float')];
   function setNav(open, returnFocus) {
     if (!toggle) return;
     html.classList.toggle('nav-open', open);
     toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    // The open panel covers the page: keep focus and the reading cursor inside the menu.
+    behindNav.forEach(function (el) { if (el) el.inert = open; });
     if (!open && returnFocus) toggle.focus();
   }
   function navOpen() { return html.classList.contains('nav-open'); }
@@ -55,11 +58,13 @@
   }, { passive: true });
   onScroll();
 
-  /* 3. Reveal on scroll */
+  /* 3. Reveal on scroll. html.vp-io stands the CSS failsafe down so each block rises as it
+     scrolls in. On a slow load, if this script runs after the failsafe may already have
+     fired, the failsafe is left on: content that is showing is never hidden again. */
   var reveals = $$('.reveal');
   function showAll() { reveals.forEach(function (el) { el.classList.add('is-in'); }); }
   if (reveals.length) {
-    if (reduce || !('IntersectionObserver' in window)) showAll();
+    if (reduce || !('IntersectionObserver' in window)) { showAll(); html.classList.add('vp-io'); }
     else {
       var io = new IntersectionObserver(function (entries) {
         entries.forEach(function (en) {
@@ -67,13 +72,14 @@
         });
       }, { threshold: 0.12, rootMargin: '0px 0px -4% 0px' });
       reveals.forEach(function (el) { io.observe(el); });
+      if (!(window.performance && performance.now) || performance.now() < 1500) html.classList.add('vp-io');
     }
     window.addEventListener('beforeprint', showAll);
   }
 
   /* Floating WhatsApp button steps aside where the page already offers a contact:
      the hero (while it fills more than half the screen), the calculator, the trial
-     section and the footer. */
+     section, the closing call to action and the footer. */
   var waFloat = $('#wa-float') || $('.wa-float');
   if (waFloat && 'IntersectionObserver' in window) {
     var awayState = {};
@@ -81,14 +87,14 @@
     for (var i = 0; i <= 20; i++) steps.push(i / 20);
     var waIO = new IntersectionObserver(function (entries) {
       entries.forEach(function (en) {
-        var id = en.target.id || 'footer';
+        var id = en.target.id || en.target.className;
         awayState[id] = id === 'top'
           ? en.isIntersecting && en.intersectionRect.height > (window.innerHeight || html.clientHeight) * 0.5
           : en.isIntersecting;
       });
       waFloat.classList.toggle('is-away', Object.keys(awayState).some(function (k) { return awayState[k]; }));
     }, { threshold: steps });
-    ['#top', '#value', '#trial', '.site-footer'].forEach(function (sel) { var el = $(sel); if (el) waIO.observe(el); });
+    ['#top', '#value', '#trial', '.cta-band', '.site-footer'].forEach(function (sel) { var el = $(sel); if (el) waIO.observe(el); });
   }
 
   /* 4. Calculator */
@@ -106,6 +112,7 @@
     var el = $('#' + id);
     if (!el) return;
     el.textContent = text === DASH ? text : (el.getAttribute('data-prefix') || '') + text + (el.getAttribute('data-suffix') || '');
+    el.style.setProperty('--n', el.textContent.length);   // lets CSS fit a long figure to its cell
   }
   function calcMsg() {
     var m = $('#calc-msg');
@@ -159,10 +166,24 @@
     if (m) { m.textContent = ''; m.hidden = true; }
     calc.classList.remove('is-invalid');
   }
+  /* One spoken summary, built from the visible labels, once typing pauses
+     (a live region on the results would read all four on every keystroke). */
+  var say = $('#calc-say'), sayT = 0;
+  function speak() {
+    if (!say) return;
+    clearTimeout(sayT);
+    sayT = setTimeout(function () {
+      say.textContent = last ? $$('.calc__stats > div').map(function (row) {
+        var dt = $('dt', row), dd = $('dd', row);
+        return dt && dd ? dt.textContent.replace(/\s+/g, ' ').trim() + ': ' + dd.textContent + '.' : '';
+      }).join(' ') : '';
+    }, 700);
+  }
+  function onCalc() { compute(); speak(); }
   if (calc) {
-    calc.addEventListener('input', compute);
-    calc.addEventListener('change', compute);
-    calc.addEventListener('submit', function (e) { e.preventDefault(); compute(); });
+    calc.addEventListener('input', onCalc);
+    calc.addEventListener('change', onCalc);
+    calc.addEventListener('submit', function (e) { e.preventDefault(); onCalc(); });
     compute();
   }
 
@@ -242,6 +263,8 @@
     note.hidden = false;
   }
   if (trial) {
+    // Script validates and explains (in #trial-note); without script the browser validates.
+    trial.noValidate = true;
     trial.addEventListener('submit', function (e) {
       e.preventDefault();
       if (trial.checkValidity && !trial.checkValidity()) {
