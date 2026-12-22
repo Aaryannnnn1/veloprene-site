@@ -205,7 +205,7 @@
     var running = false, visible = true, raf = 0, last = 0, t = STILL, minDt = 0;
     function pickRate() {
         var weak = (navigator.hardwareConcurrency || 8) <= 4;
-        minDt = (w.innerWidth < 760 || weak) ? 33 : 0;   // 30 fps on phones and weak devices
+        minDt = (w.innerWidth < 760 || weak) ? 33 : 14;   // 30 fps on phones and weak devices, 60-90 fps elsewhere
     }
     function tick(now) {
         raf = 0;
