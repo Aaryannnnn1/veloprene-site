@@ -17,6 +17,7 @@ Why it matters: cycle time sets machine capacity and cost per part, and cooling 
 
 ## Common questions
 
+- How do I reduce cycle time in injection molding? Start with cooling, which is usually the longest phase. Check coolant flow and temperature, overlap machine movements and trim holding time with a gate-freeze study. When the mould and machine are at their limit, the material is next, and that is where a cycle time reduction additive such as VeloPrene F1G comes in.
 - How much cycle time will I save? It depends on resin grade, tool design and part geometry. Send us your resin, part and current cycle and we will advise on a trial.
 - Does it change the properties of the part? No. The cycle runs shorter while the part keeps its mechanical and thermal profile.
 - Which plastics? Polycarbonate (PC), PBT, nylon (PA) and POM, natural and glass-filled grades.
@@ -52,3 +53,7 @@ VeloPrene F1G was first developed by 2017 as MATRIX F1-G by Ideal Matrix Technol
 - Privacy: https://asntechnologies.com/privacy/
 
 VeloPrene™ is a trademark of ASN Technologies Pte. Ltd.
+
+## Guide
+
+- How to reduce cycle time in injection molding, with the cooling-time equation and an ordered checklist: https://asntechnologies.com/guides/reduce-cycle-time-injection-molding/
