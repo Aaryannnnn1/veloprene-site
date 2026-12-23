@@ -2,7 +2,8 @@
  *
  * Two rings run the same four phases (fill, pack, cool, eject) in the same order.
  * The outer ring is today's cycle; the inner ring, with VeloPrene, closes each lap
- * sooner. Both restart together every LOOP seconds. The timing is illustrative
+ * sooner. Only its cooling is shorter: filling, packing and ejection take the same
+ * number of seconds on both rings. Both restart together every LOOP seconds. The timing is illustrative
  * (the canvas says so) and no number is drawn.
  *
  * Everything that does not move is drawn once into an offscreen layer, so a frame is
@@ -22,13 +23,13 @@
     var FONT = 'Inter, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif';
     var CAPTION = 'ILLUSTRATION, NOT TO SCALE';
 
-    // The two cycles. period is seconds of animation per lap (illustrative, not to scale).
-    var TODAY = { label: 'Today', rgb: WHITE, alpha: 0.55, track: 0.07, scale: 1, period: 4 };
-    var VELO = { label: 'With VeloPrene', rgb: ICE, alpha: 1, track: 0.12, scale: 0.82, period: 3.2 };
+    // The two cycles. period is seconds of animation per lap (illustrative, not to scale);
+    // phases are fractions of that ring's own lap. In seconds, all but COOL are equal.
+    var TODAY = { label: 'Today', rgb: WHITE, alpha: 0.55, track: 0.07, scale: 1, period: 4,
+        phases: [['FILL', 0, 0.12], ['PACK', 0.12, 0.28], ['COOL', 0.28, 0.82], ['EJECT', 0.82, 1]] };
+    var VELO = { label: 'With VeloPrene', rgb: ICE, alpha: 1, track: 0.12, scale: 0.82, period: 3.2,
+        phases: [['FILL', 0, 0.15], ['PACK', 0.15, 0.35], ['COOL', 0.35, 0.775], ['EJECT', 0.775, 1]] };
     var RINGS = [TODAY, VELO];
-
-    // Phases as fractions of one cycle, the same for both rings.
-    var PHASES = [['FILL', 0, 0.12], ['PACK', 0.12, 0.28], ['COOL', 0.28, 0.82], ['EJECT', 0.82, 1]];
 
     var LOOP = 32;     // a common multiple of both periods: the two laps restart together
     var FADE = 0.6;    // a completed lap fades out over this many seconds
@@ -82,10 +83,10 @@
         g.closePath();
     }
     // The phase segments of a ring from the cycle start up to p (0..1), with a gap between phases.
-    function phasePath(g, r, p) {
+    function phasePath(g, r, p, phases) {
         var half = gap / r / 2;
-        for (var i = 0; i < PHASES.length; i++) {
-            var s = PHASES[i][1], e = PHASES[i][2];
+        for (var i = 0; i < phases.length; i++) {
+            var s = phases[i][1], e = phases[i][2];
             if (p <= s) break;
             var a0 = TOP + s * TAU + half;
             var a1 = p >= e ? TOP + e * TAU - half : TOP + p * TAU;
@@ -101,7 +102,7 @@
     function drawTracks(g) {
         RINGS.forEach(function (ring) {
             g.beginPath();
-            phasePath(g, R * ring.scale, 1);
+            phasePath(g, R * ring.scale, 1, ring.phases);
             g.fillStyle = rgba(ring.rgb, ring.track);
             g.fill();
         });
@@ -119,7 +120,7 @@
         g.fillStyle = rgba(ICE_2, 1);
         g.textAlign = 'center';
         g.textBaseline = 'middle';
-        PHASES.forEach(function (ph) {
+        TODAY.phases.forEach(function (ph) {
             var a = TOP + (ph[1] + ph[2]) / 2 * TAU, c = Math.cos(a), s = Math.sin(a);
             var dist = clear + Math.abs(c) * g.measureText(ph[0]).width / 2 + Math.abs(s) * size / 2;
             g.fillText(ph[0], cx + c * dist, cy + s * dist);
@@ -167,13 +168,13 @@
         if (since < FADE) {
             var k = 1 - since / FADE;
             ctx.beginPath();
-            phasePath(ctx, r, 1);
+            phasePath(ctx, r, 1, ring.phases);
             ctx.fillStyle = rgba(ring.rgb, ring.alpha * k * k);
             ctx.fill();
         }
         var a = TOP + p * TAU;
         ctx.beginPath();
-        phasePath(ctx, r, p);
+        phasePath(ctx, r, p, ring.phases);
         dotPath(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, lw);
         ctx.fillStyle = rgba(ring.rgb, ring.alpha);
         ctx.fill();
